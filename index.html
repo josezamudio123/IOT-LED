@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Control IoT ESP32</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+    button { padding: 10px 20px; margin: 10px; font-size: 16px; cursor: pointer; }
+    #estado { font-weight: bold; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>💡 Control del LED IoT</h1>
+
+  <button id="btnEncender">Encender LED</button>
+  <button id="btnApagar">Apagar LED</button>
+
+  <p id="estado">Estado actual: desconocido</p>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    const SUPABASE_URL = "https://goeguwpwjwrhxilezehe.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvZWd1d3B3andyaHhpbGV6ZWhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc3MDk0NjUsImV4cCI6MjA3MzI4NTQ2NX0.qVfiKDbrM-wV1yxQv2lq6fJo8dwHbIzVCpVvd4sHBkI"; // Poner la anon key
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Leer el último estado
+    async function obtenerEstado() {
+      const { data, error } = await supabase
+        .from("comandos")
+        .select("led_estado")
+        .order("id", { ascending: false })
+        .limit(1);
+
+      if (error) {
+        console.error("Error al obtener estado:", error);
+        document.getElementById("estado").innerText = "Error al obtener estado";
+        return;
+      }
+
+      if (data.length > 0) {
+        const estado = data[0].led_estado;
+        document.getElementById("estado").innerText =
+          "Estado actual: " + (estado ? "ENCENDIDO" : "APAGADO");
+      } else {
+        document.getElementById("estado").innerText = "Estado actual: desconocido";
+      }
+    }
+
+    // Insertar comando "encender"
+    async function encenderLED() {
+      const { data, error } = await supabase
+        .from("comandos")
+        .insert([{ led_estado: true }]);
+
+      if (error) {
+        console.error("Error al insertar:", error);
+        alert("Error al insertar: " + error.message);
+      } else {
+        console.log("Insert exitoso:", data);
+      }
+
+      obtenerEstado();
+    }
+
+    // Insertar comando "apagar"
+    async function apagarLED() {
+      const { data, error } = await supabase
+        .from("comandos")
+        .insert([{ led_estado: false }]);
+
+      if (error) {
+        console.error("Error al insertar:", error);
+        alert("Error al insertar: " + error.message);
+      } else {
+        console.log("Insert exitoso:", data);
+      }
+
+      obtenerEstado();
+    }
+
+    // Asignar funciones a los botones
+    document.getElementById("btnEncender").addEventListener("click", encenderLED);
+    document.getElementById("btnApagar").addEventListener("click", apagarLED);
+
+    // Llamar al cargar la página
+    obtenerEstado();
+
+    // Actualizar estado cada 2 segundos
+    setInterval(obtenerEstado, 2000);
+  </script>
+</body>
+</html>
+
